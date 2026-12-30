@@ -27,7 +27,7 @@ in any of these files: it gives full access to your data.
 2. Choose **Add file > Upload files**, drag in all the files from this folder, and commit.
 3. Open **Settings > Pages**. Under **Source** choose **Deploy from a branch**, then
    branch **main**, folder **/ (root)**, and **Save**.
-4. After a few minutes your site is at `https://YOUR-USERNAME.github.io/daylog/`.
+4. After a few minutes your site is at `https://YOUR-USERNAME.github.io/Daylog_tracker/`.
 5. In Supabase, open **Authentication > URL Configuration** and set **Site URL** to that address.
    Password reset links need this.
 
