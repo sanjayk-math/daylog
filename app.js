@@ -343,20 +343,46 @@ async function signOut() {
   if (client && !isDemo) await client.auth.signOut({ scope: "local" });
   store = null; S.set = null; S.habits = []; S.marks.clear(); uid = null; login();
 }
-function login(problem) {
-  const email = h("input", { type: "email", autocomplete: "username", required: true }), pw = h("input", { type: "password", autocomplete: "current-password", required: true }), msg = h("p", { class: "err", role: "alert" });
+const backHere = () => /^https?:/.test(location.protocol) ? location.origin + location.pathname : undefined;
+function login(problem, creating = false, typed = "") {
+  const email = h("input", { type: "email", autocomplete: "username", required: true, value: typed });
+  const pw = h("input", { type: "password", autocomplete: creating ? "new-password" : "current-password", minlength: creating ? 8 : null, required: true });
+  const again = h("input", { type: "password", autocomplete: "new-password", required: true });
+  const msg = h("p", { role: "status" }), say = (text, bad = true) => { msg.className = bad ? "err" : ""; msg.textContent = text; };
   const demo = h("button", { onclick: () => enter(demoStore(), true) }, "Try the demo");
-  $("#app").replaceChildren(h("div", { class: "login" }, h("div", {}, h("span", { class: "logo hand" }, "Daylog"), h("h1", {}, "Tick off your day")),
+  const signIn = async () => {
+    const { error } = await client.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
+    if (error) say(/invalid login/i.test(error.message) ? "That email and password don’t match." : /not confirmed/i.test(error.message) ? "Confirm your email first, using the link we sent you." : error.message);
+    return !error;
+  };
+  const signUp = async () => {
+    if (pw.value !== again.value) { say("The two passwords don’t match."); return false; }
+    const { data, error } = await client.auth.signUp({ email: email.value.trim(), password: pw.value, options: { emailRedirectTo: backHere() } });
+    if (error) {
+      const c = error.code || "";
+      say(c === "signup_disabled" || /not allowed/i.test(error.message) ? "New accounts are turned off for this site. Ask its owner."
+        : c === "user_already_exists" || /already registered/i.test(error.message) ? "This email already has an account. Sign in instead."
+        : c === "email_address_not_authorized" || /not authorized/i.test(error.message) ? "The site can’t send a confirmation email to this address yet. Ask its owner."
+        : /rate limit/i.test(error.message) ? "Too many sign-up emails were sent. Try again in an hour." : error.message);
+      return false;
+    }
+    if (data.session) return true; // signed in straight away; the tracker opens by itself
+    say("Check your email for a link to confirm your account, then sign in. If you already have an account, just sign in.", false);
+    return false;
+  };
+  const other = h("button", { type: "button", class: "link", onclick: () => login(null, !creating, email.value) }, creating ? "I already have an account" : "Create a new account");
+  $("#app").replaceChildren(h("div", { class: "login" }, h("div", {}, h("span", { class: "logo hand" }, "Daylog"), h("h1", {}, creating ? "Create your account" : "Tick off your day")),
     client ? h("form", { class: "page", async onsubmit(ev) {
-      ev.preventDefault(); const b = this.querySelector(".primary"); b.disabled = true; msg.textContent = "";
-      const { error } = await client.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
-      if (error) { b.disabled = false; msg.textContent = /invalid login/i.test(error.message) ? "That email and password don’t match." : error.message; }
-    } }, h("label", {}, "Email", email), h("label", {}, "Password", pw), msg, h("button", { class: "primary" }, "Sign in"),
-      h("button", { type: "button", class: "link", async onclick() {
+      ev.preventDefault(); const b = this.querySelector(".primary"); b.disabled = true; say("");
+      let done = false; try { done = await (creating ? signUp() : signIn()); } catch (e) { say("Couldn’t reach the server. Check your connection and try again."); }
+      if (!done) b.disabled = false;
+    } }, h("label", {}, "Email", email), h("label", {}, creating ? "Password (8 characters or more)" : "Password", pw), creating && h("label", {}, "Type the password again", again), msg,
+      h("button", { class: "primary" }, creating ? "Create account" : "Sign in"),
+      h("div", { class: "row between" }, other, !creating && h("button", { type: "button", class: "link", async onclick() {
         if (!email.reportValidity()) return;
-        const { error } = await client.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname });
-        msg.textContent = error ? error.message : "If that account exists, a reset link is on its way.";
-      } }, "Forgot your password?"))
+        const { error } = await client.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: backHere() });
+        if (error) say(error.message); else say("If that account exists, a reset link is on its way.", false);
+      } }, "Forgot password?")))
       : h("div", { class: "page" }, h("h2", {}, "One step left: connect your database"), h("p", {}, problem || "Put your Supabase project URL and publishable key in config.js. The README lists each step.")),
     h("div", {}, h("p", { class: "muted" }, "Look around with made-up ticks first:"), demo)));
 }

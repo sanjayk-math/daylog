@@ -65,3 +65,4 @@ nav{position:fixed;z-index:20;bottom:0;left:0;right:0;background:var(--desk);bor
 .cols.can>div{border-right-color:transparent}}
 .two>*,.chart{align-content:start}
 @media(max-width:820px){.edit:not(.wg){grid-template-columns:auto auto 1fr;padding:8px 0;border-bottom:1px solid var(--rule)}.edit:not(.wg) input{grid-column:1/-1}.edit:not(.wg) button:last-child{justify-self:end}}
+.login .page p:empty{display:none}

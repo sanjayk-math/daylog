@@ -13,8 +13,14 @@ To look around first, open `index.html` in a browser and choose **Try the demo**
    This creates the tables and the rules that keep each person's data private.
 3. Open **Authentication > Users > Add user > Create new user**. Enter your email and a strong
    password, and keep **Auto Confirm User** ticked. This is your login for the site.
-4. Under **Authentication > Sign In / Providers**, turn off **Allow new users to sign up**.
-   Leave the **Email** provider itself on, because you need it to sign in.
+4. Decide who may join, under **Authentication > Sign In / Providers**. Leave the **Email** provider on.
+   - **Anyone with the link:** keep **Allow new users to sign up** on. The login page has a
+     **Create a new account** button. Each person sees only their own tracker.
+   - **Only you:** turn **Allow new users to sign up** off. The button then says accounts are closed.
+
+   While **Confirm email** is on, a new person must click a link in an email. Supabase's built-in email
+   only reaches members of your own Supabase team, so for other people either set up your own SMTP
+   provider, or turn **Confirm email** off. With it off, anyone can use an address that isn't theirs.
 5. Find your project URL and **publishable key** (under **Project Settings > API Keys**, or the **Connect** button).
    Paste both into `config.js` and save the file.
 
