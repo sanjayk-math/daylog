@@ -394,6 +394,11 @@ function newPassword() {
 }
 
 let uid = null;
+// A used or expired email link comes back with the reason in the address
+const back = new URLSearchParams(location.hash.slice(1));
+let linkProblem = !back.get("error") ? "" : back.get("error_code") === "otp_expired" ? "That email link has expired or was already used. If you’ve confirmed your email, just sign in. To change your password, ask for a new link."
+  : "That email link didn’t work: " + (back.get("error_description") || back.get("error"));
+if (linkProblem) history.replaceState(null, "", location.pathname + location.search);
 const cfg = window.TRACKER_CONFIG || {};
 if (/^sb_secret_/.test(cfg.key || "")) login("Stop: config.js contains a SECRET key. Delete that key in Supabase, because anyone may have copied it, then use the publishable key instead.");
 else if (!cfg.url || !cfg.key) login();
@@ -404,6 +409,7 @@ else {
     if (event === "PASSWORD_RECOVERY") newPassword();
     if (session && session.user.id !== uid) { uid = session.user.id; enter(remoteStore(client), false); }
     else if (!session && !isDemo && (uid || event === "INITIAL_SESSION")) { uid = null; store = null; login(); }
+    if (linkProblem) { if (session) toast(linkProblem); else { const m = $(".login form [role=status]"); m.className = "err"; m.textContent = linkProblem; } linkProblem = ""; }
   }, 0));
 }
 let seen = today();
